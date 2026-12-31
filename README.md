@@ -42,15 +42,37 @@ A full-stack, deployed task management app.<br/>
 
 ## Tech stack
 
-**Comfortable with**
+### Languages
 
-<img src="https://skillicons.dev/icons?i=python,java,c,js,html,css,react,flask,postgres,mysql,git,github,postman,vercel" alt="Python, Java, C, JavaScript, HTML, CSS, React, Flask, PostgreSQL, MySQL, Git, GitHub, Postman, Vercel"/>
+<img src="https://skillicons.dev/icons?i=java,python,c,js" alt="Languages: java, python, c, js"/>
 
-**Learning and exploring**
+### Frontend
 
-<img src="https://skillicons.dev/icons?i=spring,kafka,fastapi,django,pytorch,tensorflow,mongodb,supabase" alt="Spring, Kafka, FastAPI, Django, PyTorch, TensorFlow, MongoDB, Supabase"/>
+<img src="https://skillicons.dev/icons?i=react,html,css" alt="Frontend: react, html, css"/>
 
-Also: REST APIs, NLP, RAG and LLM applications.
+### Backend
+
+<img src="https://skillicons.dev/icons?i=spring,flask,fastapi,django" alt="Backend: spring, flask, fastapi, django"/>
+
+REST APIs · Microservices
+
+### Messaging and deployment
+
+<img src="https://skillicons.dev/icons?i=kafka,linux,vercel,githubactions" alt="Messaging and deployment: kafka, linux, vercel, githubactions"/>
+
+### Databases
+
+<img src="https://skillicons.dev/icons?i=postgres,mysql,sqlite,mongodb,firebase,supabase" alt="Databases: postgres, mysql, sqlite, mongodb, firebase, supabase"/>
+
+### AI and machine learning
+
+<img src="https://skillicons.dev/icons?i=pytorch,tensorflow,sklearn" alt="AI and machine learning: pytorch, tensorflow, sklearn"/>
+
+NLP · RAG · LLM applications
+
+### Tools
+
+<img src="https://skillicons.dev/icons?i=git,github,vscode,postman" alt="Tools: git, github, vscode, postman"/>
 
 ## Education and certifications
 
@@ -65,7 +87,7 @@ NPTEL certifications: Programming in Java, Programming in C.
 
 <div align="center">
 
-<img src="./assets/stats.svg" width="100%" alt="Contribution statistics"/>
+<img src="./assets/streak.svg" width="100%" alt="GitHub streak"/>
 
 <img src="./assets/heatmap.svg" width="100%" alt="Contribution heat map"/>
 

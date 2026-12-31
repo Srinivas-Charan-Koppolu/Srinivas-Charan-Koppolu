@@ -6,8 +6,8 @@ BG, FG, MUTED, ACC, HOT = "#0d1117", "#e6edf3", "#8b949e", "#00d9ff", "#ff4d6d"
 LV = ["#1b222c", "#0b4a63", "#0a7a99", "#08adcf", "#4ee8ff"]
 W = 900
 
-def fetch():
-    req = urllib.request.Request(f"https://github.com/users/{USER}/contributions",
+def fetch(query="", minimum=300):
+    req = urllib.request.Request(f"https://github.com/users/{USER}/contributions{query}",
                                  headers={"User-Agent": "profile-card"})
     html = urllib.request.urlopen(req, timeout=30).read().decode("utf-8", "replace")
     tips = dict(re.findall(r'<tool-tip[^>]*\sfor="([^"]+)"[^>]*>\s*([^<]*)</tool-tip>', html))
@@ -17,7 +17,7 @@ def fetch():
         n = re.match(r"([\d,]+)", tips.get(a["id"], ""))
         days.append((dt.date.fromisoformat(a["data-date"]),
                      int(n[1].replace(",", "")) if n else 0, int(a["data-level"])))
-    if len(days) < 300:  # fail loudly rather than publish an empty graph
+    if len(days) < minimum:  # fail loudly rather than publish an empty graph
         raise SystemExit("Could not read the contribution calendar")
     return sorted(days)
 
@@ -36,15 +36,65 @@ def cells(days):
         col, row = divmod((d - first).days, 7)
         yield col, row, d, n, lv
 
+def hunt(grid):
+    """Eat all level-4 squares, then 3, 2, 1, always heading to the nearest one."""
+    pos, route, eaten = (0, 0), [(0, 0)], {}
+    for level in (4, 3, 2, 1):
+        food = {(c, r) for c, r, _, _, lv in grid if lv == level}
+        while food:
+            goal = min(food, key=lambda f: (abs(f[0] - pos[0]) + abs(f[1] - pos[1]), f))
+            while pos != goal:
+                c, r = pos
+                if c != goal[0]:
+                    c += 1 if goal[0] > c else -1
+                else:
+                    r += 1 if goal[1] > r else -1
+                pos = (c, r)
+                route.append(pos)
+            food.remove(goal)
+            eaten[goal] = len(route) - 1
+    return route, eaten
+
+def streak():
+    days = []
+    for year in range(2015, dt.date.today().year + 1):
+        days += fetch(f"?from={year}-01-01&to={year}-12-31", 0)
+    days = sorted(d for d in days if d[0] <= dt.date.today())
+    start = next(i for i, d in enumerate(days) if d[1])
+    days = days[start:]
+    best, run = (0, None, None), []
+    for d, n, _ in days:
+        run = run + [d] if n else []
+        if len(run) > best[0]:
+            best = (len(run), run[0], run[-1])
+    cur = []
+    for d, n, _ in reversed(days if days[-1][1] else days[:-1]):
+        if not n:
+            break
+        cur.append(d)
+    fmt = lambda d: f"{d:%b} {d.day}, {d.year}"
+    span = lambda a, b: f"{fmt(a)} - {fmt(b)}"
+    cols = [(150, f"{sum(n for _, n, _ in days):,}", "Total contributions", f"{fmt(days[0][0])} - present"),
+            (750, str(best[0]), "Longest streak", span(best[1], best[2]))]
+    body = "".join(text(x, 85, v, 38, ACC, "middle", 700) + text(x, 125, k, 17, FG, "middle") +
+                   text(x, 158, sub, 13, MUTED, "middle") for x, v, k, sub in cols)
+    body += '<path d="M300,30 V170 M600,30 V170" stroke="#30506e"/>'
+    body += f'<circle cx="450" cy="80" r="50" fill="none" stroke="{ACC}" stroke-width="6"/>'
+    body += f'<circle cx="450" cy="30" r="16" fill="{BG}"/>'
+    body += f'<path d="M450,14 C462,26 463,32 460,38 C456,46 444,46 440,38 C437,31 442,27 445,24 C446,30 449,31 450,30 C453,26 451,20 450,14Z" fill="{HOT}"/>'
+    body += text(450, 93, str(len(cur)), 36, HOT, "middle", 700)
+    body += text(450, 158, "Current streak", 17, HOT, "middle", 700)
+    body += text(450, 181, span(cur[-1], cur[0]) if cur else "Ready to start a new one", 13, MUTED, "middle")
+    save("streak", 200, body, "GitHub streak")
+
 def heatmap(days, snake=False):
     step, x0, y0 = 16, 26, 58
     grid = list(cells(days))
     cols = max(c for c, *_ in grid) + 1
     total = sum(n for _, n, _ in days)
     body = text(x0, 32, "Contribution snake" if snake else f"{total:,} contributions in the last year", 17, weight=600)
-    order = [(c, r) for c in range(cols) for r in (range(7) if c % 2 == 0 else range(6, -1, -1))]
-    index = {p: i for i, p in enumerate(order)}
-    dur = 45
+    route, eaten = hunt(grid) if snake else ([], {})
+    dur = round(max(len(route), 1) * 0.08, 2)
     month = grid[0][2].month
     for c, r, d, n, lv in grid:
         x, y = x0 + c * step, y0 + r * step
@@ -53,13 +103,13 @@ def heatmap(days, snake=False):
             body += text(x, 50, d.strftime("%b"), 11, MUTED)
         anim = ""
         if snake and lv:
-            t = max(0.001, index[(c, r)] / len(order))
+            t = max(0.001, eaten[(c, r)] / len(route))
             anim = (f'<animate attributeName="fill" dur="{dur}s" repeatCount="indefinite" calcMode="discrete" '
                     f'values="{LV[lv]};{LV[0]}" keyTimes="0;{t:.4f}"/>')
         body += f'<rect x="{x}" y="{y}" width="12" height="12" rx="3" fill="{LV[lv]}">{anim}</rect>'
     if snake:
-        path = "M" + " L".join(f"{x0 + c * step},{y0 + r * step}" for c, r in order)
-        each = dur / len(order)
+        path = "M" + " L".join(f"{x0 + c * step},{y0 + r * step}" for c, r in route)
+        each = dur / len(route)
         for i in range(7, -1, -1):
             body += (f'<rect width="12" height="12" rx="4" fill="{HOT}" opacity="{1 - i * 0.09:.2f}">'
                      f'<animateMotion dur="{dur}s" repeatCount="indefinite" begin="-{dur - i * each:.3f}s" path="{path}"/></rect>')
@@ -108,4 +158,4 @@ def banner():
 if __name__ == "__main__":
     os.makedirs("assets", exist_ok=True)
     data = fetch()
-    banner(); stats(data); heatmap(data); heatmap(data, snake=True); activity(data)
+    banner(); streak(); heatmap(data); heatmap(data, snake=True); activity(data)
